@@ -254,3 +254,28 @@ String? _instagramUsername(String input) {
   // paste targets) — Instagram allows them, so keep permissive.
   return name;
 }
+
+/// Android senders often wrap a link in a caption or a message.
+String? firstSharedLink(String text) {
+  final links = RegExp(
+    r'''(?:https?://|magnet:\?|www\.)[^\s<>"“”‘’]+''',
+    caseSensitive: false,
+  );
+  for (final match in links.allMatches(text)) {
+    var link = match.group(0)!.replaceFirst(RegExp(r'''[.,!;:'…]+$'''), '');
+    for (final pair in const ['()', '[]', '{}']) {
+      while (link.endsWith(pair[1]) &&
+          pair[1].allMatches(link).length > pair[0].allMatches(link).length) {
+        link = link.substring(0, link.length - 1);
+      }
+    }
+    if (link.toLowerCase().startsWith('www.')) link = 'https://$link';
+    final uri = Uri.tryParse(link);
+    if (uri == null) continue;
+    if ((uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty) {
+      return link;
+    }
+    if (isMagnetUri(link)) return link;
+  }
+  return _httpsForBareHost(text.trim());
+}

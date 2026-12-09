@@ -2,6 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vidfetch/utils/url_normalizer.dart';
 
 void main() {
+  group('Android shared links', () {
+    test('reads a captioned URL and keeps its query and balanced parentheses', () {
+      expect(firstSharedLink('Watch this (https://example.org/a_(b)?x=1&y=2).'),
+          'https://example.org/a_(b)?x=1&y=2');
+    });
+    test('selects the first link from a multiline message', () {
+      expect(firstSharedLink('Title\nhttps://fb.watch/one/\nhttps://example.org/two'),
+          'https://fb.watch/one/');
+    });
+    test('accepts a bare video link and ignores ordinary text', () {
+      expect(firstSharedLink('youtu.be/abc'), 'https://youtu.be/abc');
+      expect(firstSharedLink('Hello'), isNull);
+      expect(firstSharedLink('content://media/123'), isNull);
+    });
+    test('accepts a magnet URI from a caption', () {
+      const magnet = 'magnet:?xt=urn:btih:c3e67041ecf73c38b95975a80c26009b170221d8';
+      expect(firstSharedLink('Get this $magnet'), magnet);
+    });
+  });
   test('accepts Facebook share and short links without a scheme', () {
     for (final link in ['www.facebook.com/share/r/abc/', 'fb.watch/abc/?t=1']) {
       expect(normalizeDownloadInput(link), 'https://$link');

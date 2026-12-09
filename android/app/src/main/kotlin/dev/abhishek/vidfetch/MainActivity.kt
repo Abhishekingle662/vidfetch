@@ -3,6 +3,7 @@ package dev.abhishek.vidfetch
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
@@ -11,6 +12,7 @@ import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,13 +33,72 @@ class MainActivity : FlutterActivity() {
     private val cancelEvents = ConcurrentHashMap<String, PyObject>()
     private var loginResult: MethodChannel.Result? = null
 
+    private var pendingShare: String? = null
+    private var shareSink: EventChannel.EventSink? = null
+
     companion object {
+        private const val PENDING_SHARE = "vidfetch.pendingShare"
         private const val IG_LOGIN_REQUEST_CODE = 4242
         private const val YT_LOGIN_REQUEST_CODE = 4243
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        pendingShare = if (savedInstanceState != null) {
+            savedInstanceState.getString(PENDING_SHARE)
+        } else if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            sharedText(intent)
+        } else null
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_SHARE, pendingShare)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val text = sharedText(intent) ?: return
+        pendingShare = text
+        deliverPendingShare()
+    }
+
+    private fun sharedText(intent: Intent): String? {
+        if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("text/") != true) return null
+        val clip = intent.clipData
+        val parts = mutableListOf<String>()
+        intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { parts.add(it.toString()) }
+        if (clip != null) {
+            for (i in 0 until clip.itemCount) {
+                val item = clip.getItemAt(i)
+                item.text?.let { parts.add(it.toString()) }
+                item.uri?.let { parts.add(it.toString()) }
+            }
+        }
+        return parts.distinct().joinToString("\n").take(32768)
+    }
+
+    private fun deliverPendingShare() {
+        val sink = shareSink ?: return
+        val text = pendingShare ?: return
+        sink.success(text)
+        pendingShare = null
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "vidfetch/sharedText")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    shareSink = events
+                    deliverPendingShare()
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    shareSink = null
+                }
+            })
 
         if (!Python.isStarted()) {
             Python.start(AndroidPlatform(this))

@@ -12,20 +12,16 @@ import '../utils/url_normalizer.dart';
 import '../widgets/download_tile.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.urlController});
+
+  final TextEditingController urlController;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _urlController = TextEditingController();
-
-  @override
-  void dispose() {
-    _urlController.dispose();
-    super.dispose();
-  }
+  TextEditingController get _urlController => widget.urlController;
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
@@ -164,11 +160,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (!mounted) return;
 
-    final error = manager.addUrl(_urlController.text);
+    final error = manager.addUrl(url);
     if (error != null) {
       _showMessage(error);
     } else {
-      _urlController.clear();
+      if (_urlController.text.trim() == url) _urlController.clear();
       _showMessage('Added to queue');
     }
   }
