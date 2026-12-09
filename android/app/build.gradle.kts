@@ -99,7 +99,9 @@ dependencies {
 chaquopy {
     defaultConfig {
         version = "3.12"
-        buildPython("C:/Python312/python.exe")
+        if (file("C:/Python312/python.exe").isFile) {
+            buildPython("C:/Python312/python.exe")
+        }
         pip {
             install("yt-dlp")
             // YouTube JS challenge solvers (used with bundled QuickJS).

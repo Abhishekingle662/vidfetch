@@ -12,6 +12,8 @@ import tempfile
 
 import yt_dlp
 
+from facebook_share import FacebookPlayerIE, FacebookShareIE
+
 # Ensure JS runtime registry is populated (side-effect of package import).
 try:
     from yt_dlp.globals import supported_js_runtimes  # noqa: F401
@@ -878,6 +880,10 @@ def download(task_id, url, output_dir, format_selector, cancel_event, callback,
         if format_override:
             run_opts["format"] = format_override
         with yt_dlp.YoutubeDL(run_opts) as ydl:
+            ydl.add_info_extractor(FacebookPlayerIE())
+            if FacebookShareIE.suitable(url):
+                ydl.add_info_extractor(FacebookShareIE())
+                return ydl.extract_info(url, download=True, ie_key=FacebookShareIE.ie_key())
             return ydl.extract_info(url, download=True)
 
     def _youtube_diag():

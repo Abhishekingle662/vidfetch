@@ -2,6 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vidfetch/utils/url_normalizer.dart';
 
 void main() {
+  test('accepts Facebook share and short links without a scheme', () {
+    for (final link in ['www.facebook.com/share/r/abc/', 'fb.watch/abc/?t=1']) {
+      expect(normalizeDownloadInput(link), 'https://$link');
+    }
+  });
+
   group('Instagram highlight URLs', () {
     test('strips share query from /stories/highlights/ links', () {
       expect(

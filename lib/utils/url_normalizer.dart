@@ -140,6 +140,11 @@ String _hostOf(String input) {
 String? _httpsForBareHost(String input) {
   final lower = input.toLowerCase();
   const prefixes = <String>[
+    'facebook.com',
+    'www.facebook.com',
+    'm.facebook.com',
+    'fb.watch',
+    'www.fb.watch',
     'tiktok.com',
     'www.tiktok.com',
     'm.tiktok.com',
